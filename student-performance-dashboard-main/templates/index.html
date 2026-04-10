@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Lumina Insights | Student Performance Dashboard</title>
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <!-- Google Fonts for refined typography & subtle icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #eef2ff 0%, #e0e7f5 100%);
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            color: #1a2c3e;
+            overflow-x: hidden;
+        }
+
+        /* animated gradient background with soft motion */
+        .page {
+            position: relative;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 36px 28px 56px;
+            z-index: 2;
+        }
+
+        /* floating orbs animation (ambience) */
+        .bg-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(70px);
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.5;
+            animation: floatOrb 18s infinite alternate ease-in-out;
+        }
+
+        .orb1 {
+            width: 280px;
+            height: 280px;
+            background: #a7c0e8;
+            top: -80px;
+            left: -60px;
+            animation-duration: 22s;
+        }
+        .orb2 {
+            width: 380px;
+            height: 380px;
+            background: #f9cf86;
+            bottom: 0px;
+            right: -100px;
+            animation-duration: 19s;
+            animation-delay: -4s;
+        }
+        .orb3 {
+            width: 220px;
+            height: 220px;
+            background: #b2d8e6;
+            bottom: 30%;
+            left: 20%;
+            animation-duration: 25s;
+            animation-delay: -7s;
+        }
+
+        @keyframes floatOrb {
+            0% { transform: translate(0, 0) scale(1); opacity: 0.3; }
+            100% { transform: translate(35px, -45px) scale(1.15); opacity: 0.55; }
+        }
+
+        /* card / panel modern styling */
+        .panel {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(2px);
+            border-radius: 32px;
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0,0,0,0.02);
+            padding: 1.6rem;
+            /* transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1); */
+            will-change: transform;
+        }
+
+        /* .panel:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.97);
+            box-shadow: 0 30px 40px -18px rgba(27, 42, 65, 0.2);
+            border-color: rgba(159, 186, 216, 0.5);
+        } */
+
+        /* Highlight panel (top performer) - vibrant new palette */
+        .highlight {
+            background: linear-gradient(135deg, #2b3b5c 0%, #1f4e6e 100%);
+            border: none;
+            color: white;
+            box-shadow: 0 20px 30px -12px rgba(31, 78, 110, 0.4);
+        }
+
+        .highlight h2, .highlight p, .highlight .metric {
+            color: white;
+        }
+
+        .metric {
+            font-size: 2.7rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin: 12px 0 4px;
+            background: linear-gradient(130deg, #FFE6B0, #FFF5E0);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(43, 59, 92, 0.2);
+            backdrop-filter: blur(4px);
+            padding: 6px 16px;
+            border-radius: 60px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+            color: #1f3b4c;
+            background: #e9edf4;
+        }
+
+        .highlight .tag {
+            background: rgba(255,255,240,0.2);
+            color: #FFF2DB;
+        }
+
+        /* alerts & recommendations modern */
+        .alert {
+            border-left: 4px solid #f08c5b;
+            background: #fff7f0;
+            border-radius: 20px;
+            margin-bottom: 1rem;
+            padding: 0.9rem 1rem;
+            transition: all 0.2s;
+        }
+
+        .alert:hover {
+            background: #fff1e3;
+            transform: translateX(4px);
+        }
+
+        .alert strong {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1rem;
+            color: #c1532b;
+        }
+
+        /* table styling */
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 8px;
+        }
+
+        th {
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #4f6f8f;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        td {
+            padding: 12px 8px;
+            background: rgba(248, 250, 255, 0.6);
+            border-radius: 18px;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        tr:hover td {
+            background: #ffffff;
+        }
+
+        .cards {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        /* interactive hover & micro-interactions */
+        button, .fake-btn {
+            transition: all 0.2s;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.8rem;
+        }
+
+        h1 {
+            font-size: clamp(1.9rem, 5vw, 3.2rem);
+            font-weight: 700;
+            background: linear-gradient(125deg, #1f3e48, #2c5a6e);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.01em;
+            margin: 0.25rem 0;
+        }
+
+        .hero p {
+            font-size: 1rem;
+            color: #3b5a74;
+            max-width: 680px;
+            line-height: 1.5;
+        }
+
+        /* chart containers smooth entry */
+        .plotly-graph-div, .js-plotly-plot {
+            border-radius: 24px;
+        }
+
+        /* responsive touch */
+        @media (max-width: 720px) {
+            .page {
+                padding: 20px 16px 40px;
+            }
+            .panel {
+                padding: 1.2rem;
+            }
+            td {
+                font-size: 0.85rem;
+            }
+        }
+
+        /* animation for fade-up */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .panel, .hero, table, .grid > * {
+            animation: fadeUp 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.1) forwards;
+        }
+
+        .panel:nth-child(2) { animation-delay: 0.05s; }
+        .panel:nth-child(3) { animation-delay: 0.1s; }
+        .grid:last-of-type .panel:first-child { animation-delay: 0.15s; }
+        .grid:last-of-type .panel:last-child { animation-delay: 0.2s; }
+        table { animation-delay: 0.1s; }
+
+        /* custom tooltip / utility */
+        .badge-score {
+            font-weight: 700;
+            background: #d9e9fa;
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+        }
+
+        .attendance-progress {
+            display: inline-block;
+            background: #cbdde9;
+            border-radius: 20px;
+            height: 6px;
+            width: 80px;
+            overflow: hidden;
+            vertical-align: middle;
+            margin-left: 8px;
+        }
+        .attendance-fill {
+            display: block;
+            height: 100%;
+            background: #2f9b7a;
+            border-radius: 20px;
+            width: 0%;
+        }
+
+        footer i {
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+<div class="bg-orb orb1"></div>
+<div class="bg-orb orb2"></div>
+<div class="bg-orb orb3"></div>
+
+<main class="page">
+    <section class="hero" style="margin-bottom: 2rem;">
+        <span class="tag"><i class="fas fa-chalkboard-user"></i> AI Insight Engine · Live</span>
+        <h1>AI-Powered Student Performance<br>Analysis & Visualization System</h1>
+        <p id="overview-text">{{ insights.overview }}</p>
+    </section>
+
+    <section class="grid">
+        <article class="panel highlight">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2 style="font-weight: 600;"><i class="fas fa-crown" style="margin-right: 8px;"></i> Top Performer</h2>
+                <i class="fas fa-star" style="font-size: 1.8rem; opacity: 0.8;"></i>
+            </div>
+            <p style="opacity: 0.85; margin-top: 0.2rem;">🏆 Excellence Award</p>
+            <p class="metric">{{ insights.top_student.student }}</p>
+            <p>📊 Average score: <strong style="font-size: 1.2rem;">{{ "%.2f"|format(insights.top_student.average) }}</strong> / 100</p>
+            <div style="margin-top: 12px;"><i class="fas fa-chart-line"></i> Consistent top-tier performance</div>
+        </article>
+
+        <article class="panel">
+            <h2><i class="fas fa-graduation-cap"></i> Support Recommendations</h2>
+            <div style="max-height: 280px; overflow-y: auto; padding-right: 6px;">
+                {% for item in insights.recommendations %}
+                <div class="alert">
+                    <strong><i class="fas fa-user-graduate"></i> {{ item.student }}</strong>
+                    <p style="margin: 6px 0 4px;">⭐ Avg: {{ "%.2f"|format(item.average) }}  •  Needs academic boost</p>
+                    <p style="font-size: 0.85rem; color: #b45f3b;"><i class="fas fa-lightbulb"></i> {{ item.action }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </article>
+
+        <article class="panel">
+            <h2><i class="fas fa-calendar-check"></i> Attendance Alerts</h2>
+            <div style="max-height: 280px; overflow-y: auto; padding-right: 6px;">
+                {% for item in insights.attendance_alerts %}
+                <div class="alert">
+                    <strong><i class="fas fa-clock"></i> {{ item.student }}</strong>
+                    <p>📅 Attendance: {{ item.attendance }}% 
+                        <span class="attendance-progress"><span class="attendance-fill" style="width: {{ item.attendance }}%;"></span></span>
+                    </p>
+                    <p style="font-size: 0.85rem;"><i class="fas fa-bell"></i> {{ item.action }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </article>
+    </section>
+
+    <section class="panel" style="margin-top: 28px; overflow-x: auto;">
+        <h2 style="display: flex; gap: 12px; align-items: center;"><i class="fas fa-table-list"></i> Student Academic Records</h2>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Math</th>
+                        <th>Science</th>
+                        <th>English</th>
+                        <th>Attendance %</th>
+                        <th>Average</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td style="font-weight: 600;">{{ student.Student }}</td>
+                        <td>{{ student.Math }}</td>
+                        <td>{{ student.Science }}</td>
+                        <td>{{ student.English }}</td>
+                        <td>
+                            {{ student.Attendance }}%
+                            <div class="attendance-progress" style="width: 55px; margin-left: 6px;">
+                                <span class="attendance-fill" style="width: {{ student.Attendance }}%; background: #3b82b6;"></span>
+                            </div>
+                        </td>
+                        <td><span class="badge-score">{{ "%.2f"|format(student.Average) }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="grid" style="margin-top: 28px;">
+        <article class="panel">
+            <h2><i class="fas fa-chart-simple"></i> Subject Comparison</h2>
+            <div id="subject-chart-wrapper" style="min-height: 380px;">
+                {{ subject_chart|safe }}
+            </div>
+        </article>
+        <article class="panel">
+            <h2><i class="fas fa-chart-line"></i> Attendance Trend</h2>
+            <div id="attendance-chart-wrapper" style="min-height: 380px;">
+                {{ attendance_chart|safe }}
+            </div>
+        </article>
+    </section>
+
+    <div style="margin-top: 2rem; text-align: center; font-size: 0.8rem; color: #4f6e86; border-top: 1px solid rgba(100,116,139,0.2); padding-top: 1.5rem;">
+        <i class="fas fa-microchip"></i> AI-driven analytics · Real-time performance insights
+    </div>
+</main>
+
+<script>
+    // Micro-interactions: enhance attendance progress bars, re-animate charts if needed, and add hover tooltips
+    (function enhanceUI() {
+        // 1) enhance any additional attendance bars (dynamic) + improve readability
+        const allProgressBars = document.querySelectorAll('.attendance-fill');
+        allProgressBars.forEach(bar => {
+            const width = bar.style.width;
+            if (width && parseFloat(width) < 40) {
+                bar.style.background = '#e9735a';
+            } else if (width && parseFloat(width) < 70) {
+                bar.style.background = '#f4b942';
+            } else {
+                bar.style.background = '#2f9b7a';
+            }
+        });
+
+        // 2) Add click to copy top performer name or just small toast effect? interactive delight: click on top performer name shows fun alert
+        const topPerformerElement = document.querySelector('.highlight .metric');
+        if (topPerformerElement) {
+            topPerformerElement.style.cursor = 'pointer';
+            topPerformerElement.addEventListener('click', () => {
+                const name = topPerformerElement.innerText;
+                // subtle fly notification
+                const notif = document.createElement('div');
+                notif.innerText = `🌟 ${name} is leading the class! 🌟`;
+                notif.style.position = 'fixed';
+                notif.style.bottom = '20px';
+                notif.style.left = '50%';
+                notif.style.transform = 'translateX(-50%)';
+                notif.style.backgroundColor = '#1f4e6e';
+                notif.style.color = '#fff7e8';
+                notif.style.padding = '10px 24px';
+                notif.style.borderRadius = '60px';
+                notif.style.fontWeight = '500';
+                notif.style.fontSize = '0.9rem';
+                notif.style.zIndex = '999';
+                notif.style.boxShadow = '0 6px 16px rgba(0,0,0,0.2)';
+                notif.style.backdropFilter = 'blur(8px)';
+                notif.style.fontFamily = "'Inter', sans-serif";
+                document.body.appendChild(notif);
+                setTimeout(() => { notif.style.opacity = '0'; notif.style.transition = '0.2s'; setTimeout(() => notif.remove(), 300); }, 2000);
+            });
+        }
+
+        // 3) make recommendation/alerts interactive — add subtle ripple effect
+        const alerts = document.querySelectorAll('.alert');
+        alerts.forEach(alert => {
+            alert.addEventListener('click', function(e) {
+                const studentNameElem = this.querySelector('strong');
+                if(studentNameElem) {
+                    const student = studentNameElem.innerText.replace(/[📅⭐]/g,'').trim();
+                    // no breaking, just user feedback
+                    const tempSpan = document.createElement('span');
+                    tempSpan.innerText = ' ✨ info';
+                    tempSpan.style.fontSize = '0.7rem';
+                    tempSpan.style.opacity = '0.7';
+                    tempSpan.style.marginLeft = '8px';
+                    studentNameElem.appendChild(tempSpan);
+                    setTimeout(() => tempSpan.remove(), 800);
+                }
+            });
+        });
+
+        // 4) dynamic chart wrapper resize handler for responsiveness (Plotly already responsive)
+        // but we can force redraw on window resize to fix any container mismatch (just safe)
+        let resizeTimer;
+        window.addEventListener('resize', function() {
+            if (resizeTimer) clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                if (window.Plotly) {
+                    const chartDivs = document.querySelectorAll('.plotly-graph-div');
+                    chartDivs.forEach(div => {
+                        if (div && div.layout) {
+                            Plotly.relayout(div, { autosize: true });
+                        }
+                    });
+                }
+            }, 150);
+        });
+
+        // 5) Enhance table rows with micro animation and additional hover indicator
+        const tableRows = document.querySelectorAll('tbody tr');
+        tableRows.forEach(row => {
+            row.style.transition = 'all 0.15s';
+            row.addEventListener('mouseenter', () => {
+                row.style.backgroundColor = '#f2f7ff';
+                row.style.cursor = 'pointer';
+            });
+            row.addEventListener('mouseleave', () => {
+                row.style.backgroundColor = 'transparent';
+            });
+            // quick display average on click
+            row.addEventListener('click', () => {
+                const cells = row.querySelectorAll('td');
+                if(cells.length >= 6) {
+                    const studentName = cells[0].innerText;
+                    const avg = cells[5].innerText;
+                    // show lightweight snackbar style
+                    const snack = document.createElement('div');
+                    snack.innerText = `📈 ${studentName} · GPA equivalent: ${avg}`;
+                    snack.style.position = 'fixed';
+                    snack.style.bottom = '20px';
+                    snack.style.left = '20px';
+                    snack.style.backgroundColor = '#2c3e4e';
+                    snack.style.color = '#f8fafc';
+                    snack.style.padding = '8px 18px';
+                    snack.style.borderRadius = '40px';
+                    snack.style.fontSize = '0.8rem';
+                    snack.style.zIndex = '1000';
+                    snack.style.fontWeight = '500';
+                    snack.style.boxShadow = '0 6px 12px rgba(0,0,0,0.1)';
+                    document.body.appendChild(snack);
+                    setTimeout(() => { snack.style.opacity = '0'; snack.style.transition = '0.2s'; setTimeout(() => snack.remove(), 400); }, 1500);
+                }
+            });
+        });
+        
+        // 6) Enhance Plotly charts with extra tooltip theme if they exist (optional: but we inject custom styling via JS to match theme)
+        if (window.Plotly) {
+            // attempt to update layout for any charts present (to match modern theme)
+            const chartContainers = document.querySelectorAll('.js-plotly-plot');
+            chartContainers.forEach(container => {
+                const chartDiv = container;
+                if (chartDiv && chartDiv.data) {
+                    const updateLayout = {
+                        paper_bgcolor: 'rgba(0,0,0,0)',
+                        plot_bgcolor: 'rgba(245,241,232,0.2)',
+                        font: { family: 'Inter, sans-serif', size: 12, color: '#1f3e48' },
+                        hoverlabel: { bgcolor: '#ffffff', bordercolor: '#b9d2e6', font: { family: 'Inter' } }
+                    };
+                    try {
+                        Plotly.relayout(chartDiv, updateLayout);
+                    } catch(e) { /* safe ignore */ }
+                }
+            });
+        }
+        
+        // 7) minor animation for hero icons pulsing
+        const heroIcon = document.querySelector('.hero .tag i');
+        if(heroIcon) {
+            setInterval(() => {
+                heroIcon.style.transform = 'scale(1.05)';
+                setTimeout(() => { heroIcon.style.transform = 'scale(1)'; }, 300);
+            }, 3000);
+        }
+        
+        // 8) add floating tooltip for attendance alert improvements
+        const attendanceAlerts = document.querySelectorAll('.attendance-progress');
+        attendanceAlerts.forEach(bar => {
+            bar.setAttribute('title', 'Attendance rate indicator');
+        });
+        
+        // 9) dynamic refresh for subject-chart if it becomes hidden? not needed but adds interactive vibe.
+        const subjectPanel = document.querySelector('#subject-chart-wrapper');
+        if(subjectPanel && subjectPanel.querySelector('.plotly-graph-div')) {
+            const subjectGraph = subjectPanel.querySelector('.plotly-graph-div');
+            subjectGraph.style.borderRadius = '24px';
+            subjectGraph.style.overflow = 'hidden';
+        }
+        
+        // 10) provide interactive summary: after page load, show welcome message for modern feel
+        console.log("✨ Interactive dashboard enhanced — AI insights at glance");
+    })();
+
+    // Simulate data-driven highlight on alert items: show extra dynamic class on low avg students?
+    document.addEventListener('DOMContentLoaded', function() {
+        // additional dynamic: low attendance warning glow
+        const lowAttendRows = document.querySelectorAll('tbody tr');
+        lowAttendRows.forEach(row => {
+            const attendCell = row.cells[4];
+            if(attendCell) {
+                const attendValue = parseInt(attendCell.innerText);
+                if(attendValue < 70) {
+                    attendCell.style.fontWeight = '600';
+                    attendCell.style.color = '#c93a2b';
+                    const iconSpan = document.createElement('i');
+                    iconSpan.className = 'fas fa-exclamation-triangle';
+                    iconSpan.style.marginLeft = '6px';
+                    iconSpan.style.fontSize = '0.7rem';
+                    attendCell.appendChild(iconSpan);
+                } else if(attendValue < 85) {
+                    attendCell.style.color = '#e68a2e';
+                }
+            }
+            const avgCell = row.cells[5];
+            if(avgCell) {
+                let avgNum = parseFloat(avgCell.innerText);
+                if(avgNum < 60) {
+                    avgCell.style.backgroundColor = '#fff0e8';
+                    avgCell.style.borderRadius = '30px';
+                    avgCell.style.padding = '2px 8px';
+                } else if (avgNum >= 85) {
+                    avgCell.style.backgroundColor = '#e0f3ec';
+                    avgCell.style.borderRadius = '30px';
+                }
+            }
+        });
+
+        // dynamic meta - if no attendance alerts show subtle placeholder
+        const alertSection = document.querySelector('.grid article:last-child .alert');
+        if (!alertSection || document.querySelectorAll('.grid article:last-child .alert').length === 0) {
+            const container = document.querySelector('.grid article:last-child');
+            if(container && container.querySelector('div')) {
+                const emptyMsg = document.createElement('div');
+                emptyMsg.className = 'alert';
+                emptyMsg.style.borderLeftColor = '#91b3c9';
+                emptyMsg.innerHTML = '<strong><i class="fas fa-check-circle"></i> All good!</strong><p>No attendance alerts at the moment. Great engagement!</p>';
+                container.querySelector('div').appendChild(emptyMsg);
+            }
+        }
+        
+        // Make recommendation panel interactive: extra micro
+        const recPanel = document.querySelector('.grid article:nth-child(2)');
+        if(recPanel) {
+            const recItems = recPanel.querySelectorAll('.alert');
+            if(recItems.length === 0) {
+                const placeholderDiv = document.createElement('div');
+                placeholderDiv.className = 'alert';
+                placeholderDiv.innerHTML = '<strong><i class="fas fa-chalkboard"></i> All students on track</strong><p>No immediate academic interventions needed. Keep monitoring.</p>';
+                recPanel.querySelector('div').appendChild(placeholderDiv);
+            }
+        }
+        
+        // Final: add smooth reveal for chart containers after any plotly render
+        if(window.Plotly) {
+            window.dispatchEvent(new Event('resize'));
+        }
+    });
+</script>
+</body>
+</html>
